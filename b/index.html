@@ -95,7 +95,7 @@ async function load(){
   const byId = Object.fromEntries(rows.map(r => [String(r[0]).trim(), r]));
   const pages = ids.map(i => byId[i] && toPage(byId[i])).filter(Boolean);
   pages.unshift({type:'picture', word: name ? 'أهلاً يا '+name : 'أهلاً', art:'wave'});
-  pages.push({type:'end', word: name ? 'شاطر يا '+name : 'شاطر'});
+  pages.push({type:'end', word: name ? 'أحسنت يا '+name : 'أحسنت'});
   document.title = name ? 'كتاب '+name : 'كتابي';
   return {lang:'ar', pages};
 }
@@ -137,7 +137,10 @@ $('dots').innerHTML = pages.map(() => '<i></i>').join('');
 
 /* الصوت: تسجيل لو موجود، وإلا نطق آلي */
 let cur = 0, audio = new Audio();
-function tts(text) { if (!text) return; try { const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA'; u.rate = .8; speechSynthesis.speak(u); } catch(e) {} }
+let VOICE = null;
+function pickVoice() { try { const vs = speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang)); for (const l of ['ar-OM','ar-AE','ar-QA','ar-BH','ar-KW','ar-SA']) { const v = vs.find(v => v.lang.replace('_','-') === l); if (v) return VOICE = v; } VOICE = vs[0] || null; } catch(e) {} }
+try { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; } catch(e) {}
+function tts(text) { if (!text) return; try { const u = new SpeechSynthesisUtterance(text.replace(/[؟?!]/g, '')); if (VOICE) u.voice = VOICE; u.lang = VOICE ? VOICE.lang : 'ar-SA'; u.rate = .6; u.pitch = 1.05; speechSynthesis.speak(u); } catch(e) {} }
 function speak(text, file) {
   try { speechSynthesis.cancel(); } catch(e) {}
   audio.pause();

@@ -71,7 +71,11 @@ function csv(s){const out=[];let row=[],f='',q=false;for(let i=0;i<s.length;i++)
 const isColor = v => /^#[0-9a-f]{3,8}$/i.test(v.trim());
 const item = (word, v) => isColor(v) ? {word, color:v.trim()} : v ? {word, img:v} : {word, art:'bell'};
 function toPage(r){
-  const [id,prog,type,word,img,aud,vid,ask,wimg,wword] = r.map(x => (x||'').trim());
+  let [id,prog,type,word,img,aud,vid,ask,wimg,wword] = r.map(x => (x||'').trim());
+  const auto = ext => '../media/' + id + '.' + ext;
+  aud = aud || auto('mp3');
+  if (type==='صورة' && !img) img = auto('jpg');
+  if (type==='فيديو' && !vid) vid = auto('mp4');
   if (type==='صورة') return {type:'picture', ...item(word,img), audio:aud};
   if (type==='لون') return {type:'picture', word, color:img, audio:aud};
   if (type==='كلمة') return {type:'picture', word, text:word, audio:aud};
@@ -133,11 +137,12 @@ $('dots').innerHTML = pages.map(() => '<i></i>').join('');
 
 /* الصوت: تسجيل لو موجود، وإلا نطق آلي */
 let cur = 0, audio = new Audio();
+function tts(text) { if (!text) return; try { const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA'; u.rate = .8; speechSynthesis.speak(u); } catch(e) {} }
 function speak(text, file) {
   try { speechSynthesis.cancel(); } catch(e) {}
   audio.pause();
-  if (file) { audio = new Audio(MEDIA[file]||file); audio.play().catch(()=>{}); return; }
-  try { const u = new SpeechSynthesisUtterance(text); u.lang = BOOK.lang==='en'?'en-US':'ar-SA'; u.rate = .8; speechSynthesis.speak(u); } catch(e) {}
+  if (file) { audio = new Audio(MEDIA[file]||file); audio.play().catch(() => tts(text)); return; }
+  tts(text);
 }
 function pageSound(n) {
   const p = pages[n];
